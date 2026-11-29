@@ -2,6 +2,12 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { account } from "../lib/appwrite";
 
 const AuthContext = createContext(null);
+const ROLES = ["admin", "owner", "driver", "user"];
+
+function getUserRole(user) {
+  if (ROLES.includes(user?.prefs?.role)) return user.prefs.role;
+  return user?.labels?.find((label) => ROLES.includes(label)) || "user";
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -22,7 +28,7 @@ export function AuthProvider({ children }) {
           ? me.prefs.role
           : me?.labels?.find?.((l) => ["admin","owner","driver","user"].includes(l)) || "user";
         setRole(r);
-      } catch (e) {
+      } catch {
         if (!isMounted) return;
         setUser(null);
         setRole("user");
@@ -39,15 +45,15 @@ export function AuthProvider({ children }) {
   async function login({ email, password }) {
     setError(null);
     try {
-      await account.createEmailPasswordSession(email, password);
+      await account.createEmailPasswordSession(email.trim(), password);
       const me = await account.get();
       setUser(me);
-      const r = me?.prefs?.role && ["admin","owner","driver","user"].includes(me.prefs.role)
-        ? me.prefs.role
-        : me?.labels?.find?.((l) => ["admin","owner","driver","user"].includes(l)) || "user";
-      setRole(r);
+      setRole(getUserRole(me));
       return { ok: true };
     } catch (e) {
+      setUser(null);
+      setRole("user");
+      await account.deleteSession("current").catch(() => {});
       setError(e?.message || "Login failed");
       return { ok: false, error: e };
     }

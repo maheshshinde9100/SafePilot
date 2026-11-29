@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafePilot ADAS Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1017'/%3E%3Cpath d='M16 6l8 18-8-4-8 4z' fill='%2322d3ee'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M16 4l9 21-9-4.5L7 25z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    <div><b>SafePilot</b><span>ADAS PERCEPTION DASHBOARD</span></div>
+  </div>
+
+  <button class="src-chip" id="srcBtn" title="Change video source">
+    <span class="dot" id="liveDot"></span>
+    <span id="srcName">No source</span>
+    <svg viewBox="0 0 16 16" width="14" height="14"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+  </button>
+
+  <div class="top-stats">
+    <div class="ts"><label>FPS</label><b id="tFps">0</b></div>
+    <div class="ts"><label>LATENCY</label><b id="tLat">0<small>ms</small></b></div>
+    <div class="ts"><label>DEVICE</label><b id="tDev">{{ device }}</b></div>
+    <div class="ts"><label>SESSION</label><b id="tSess">00:00</b></div>
+  </div>
+
+  <div class="top-actions">
+    <span class="conn" id="conn" title="Telemetry connection"><i></i><span>connecting</span></span>
+    <button class="icon-btn" id="soundBtn" title="Audible critical alerts (M)" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
+    <button class="icon-btn" id="helpBtn" title="Keyboard shortcuts (?)">?</button>
+    <button class="btn primary" id="setBtn">
+      <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      Controls
+    </button>
+  </div>
+</header>
+
+<main class="grid">
+
+  <!-- ───────── VIDEO ───────── -->
+  <section class="card video-card" id="videoCard">
+    <div class="video-wrap" id="videoWrap">
+      <img id="video" src="/video_feed" alt="Live ADAS feed" draggable="false">
+      <div class="tip" id="vidTip" hidden></div>
+      <div class="video-badges">
+        <span class="badge live" id="liveBadge">LIVE</span>
+        <span class="badge" id="resBadge">—</span>
+        <span class="badge rec" id="recBadge" hidden><i></i><span id="recTime">REC 00:00</span></span>
+      </div>
+      <div class="alert-flash" id="alertFlash"></div>
+      <div class="drop-hint" id="dropHint"><div>Drop a video file to analyse it</div></div>
+      <div class="loading-msg" id="depthMsg" hidden></div>
+    </div>
+
+    <div class="player">
+      <button class="icon-btn lg" id="playBtn" title="Play / pause (Space)" aria-label="Play or pause">
+        <svg id="icoPause" viewBox="0 0 24 24" width="20" height="20"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>
+        <svg id="icoPlay" viewBox="0 0 24 24" width="20" height="20" hidden><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn" id="stepBtn" title="Next frame (.)"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l9 6-9 6zM17 6h2.5v12H17z" fill="currentColor"/></svg></button>
+      <button class="icon-btn" id="restartBtn" title="Restart (Home)"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12a7 7 0 107-7H9m0 0l2.5-2.5M9 5l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <div class="scrub">
+        <span id="tPos">0:00</span>
+        <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Seek">
+        <span id="tDur">0:00</span>
+      </div>
+      <select id="speedSel" title="Playback speed">
+        <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+      </select>
+      <span class="sep"></span>
+      <button class="icon-btn" id="snapBtn" title="Snapshot (S)"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
+      <button class="icon-btn" id="recBtn" title="Record annotated video (R)"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg></button>
+      <button class="icon-btn" id="fsBtn" title="Fullscreen (F)"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </div>
+
+    <div class="layer-bar" id="layerBar" role="group" aria-label="Overlay layers">
+      <button class="chip on" data-k="show_boxes"  title="B">Boxes</button>
+      <button class="chip on" data-k="show_info"   title="I">Info tags</button>
+      <button class="chip on" data-k="show_trails" title="T">Trails</button>
+      <button class="chip on" data-k="show_lanes"  title="L">Lanes</button>
+      <button class="chip on" data-k="show_seg"    title="G">Segmentation</button>
+      <button class="chip on" data-k="show_hud"    title="H">HUD bars</button>
+      <button class="chip on" data-k="show_banner" title="W">Warning banner</button>
+    </div>
+  </section>
+
+  <!-- ───────── STATUS COLUMN ───────── -->
+  <section class="side">
+    <div class="card risk-card" id="riskCard" data-level="SAFE">
+      <div class="risk-head"><label>THREAT LEVEL</label><span id="riskNote">no objects</span></div>
+      <div class="risk-main"><b id="riskLevel">SAFE</b>
+        <svg class="gauge" viewBox="0 0 120 70" aria-hidden="true">
+          <path d="M10 62A50 50 0 0110 62" fill="none"/>
+          <path id="gTrack" d="M10 62a50 50 0 01100 0" fill="none" stroke="var(--line)" stroke-width="9" stroke-linecap="round"/>
+          <path id="gVal" d="M10 62a50 50 0 01100 0" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
+        </svg>
+      </div>
+      <div class="risk-split" id="riskSplit">
+        <div data-r="CRITICAL"><b>0</b><span>critical</span></div>
+        <div data-r="WARNING"><b>0</b><span>warning</span></div>
+        <div data-r="CAUTION"><b>0</b><span>caution</span></div>
+        <div data-r="SAFE"><b>0</b><span>safe</span></div>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="card kpi"><label>OBJECTS</label><b id="kObj">0</b><small id="kObjSub">tracked now</small></div>
+      <div class="card kpi"><label>NEAREST</label><b id="kNear">—</b><small id="kNearSub">metres ahead</small></div>
+      <div class="card kpi"><label>MIN TTC</label><b id="kTtc">—</b><small>seconds</small></div>
+      <div class="card kpi"><label>UNIQUE SEEN</label><b id="kUniq">0</b><small>since source start</small></div>
+    </div>
+
+    <div class="card lane-card" id="laneCard">
+      <div class="risk-head"><label>LANE KEEPING</label><span id="laneState">CENTERED</span></div>
+      <div class="lane-viz">
+        <svg viewBox="0 0 240 70" width="100%" aria-hidden="true">
+          <path d="M60 66L96 6M180 66L144 6" stroke="var(--line-2)" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="2 7"/>
+          <line x1="120" y1="4" x2="120" y2="66" stroke="var(--line)" stroke-dasharray="3 4"/>
+          <g id="laneCar" style="transform:translateX(0)"><rect x="108" y="30" width="24" height="36" rx="6" fill="currentColor" opacity=".9"/><rect x="112" y="34" width="16" height="9" rx="2" fill="var(--bg)"/></g>
+        </svg>
+      </div>
+      <div class="meter"><i id="laneBar"></i></div>
+      <div class="lane-foot"><span>◀ LEFT</span><span id="laneOff">offset 0%</span><span>RIGHT ▶</span></div>
+    </div>
+  </section>
+
+  <!-- ───────── PERCEPTION PANELS ───────── -->
+  <section class="card panel bev-card">
+    <header><h3>Bird’s-eye view <small>pseudo-LiDAR</small></h3>
+      <div class="ctl"><label for="bevRange">Range</label><input type="range" id="bevRange" min="20" max="80" step="5" value="50"><span id="bevRangeV">50 m</span></div>
+    </header>
+    <canvas id="bev" width="520" height="460"></canvas>
+    <div class="tip" id="bevTip" hidden></div>
+  </section>
+
+  <section class="card panel">
+    <header><h3>Depth map <small>MiDaS</small></h3>
+      <button class="chip on" id="depthToggle" data-k="depth_enabled">On</button></header>
+    <div class="img-panel"><img id="depthImg" alt="Depth map"><span class="empty" id="depthEmpty">Depth disabled</span></div>
+    <div class="legend-bar"><span>far</span><i></i><span>near</span></div>
+  </section>
+
+  <section class="card panel">
+    <header><h3>3D point cloud <small>depth scatter</small></h3></header>
+    <div class="img-panel"><img id="pcImg" alt="Point cloud"></div>
+    <div class="legend-bar plasma"><span>near</span><i></i><span>far</span></div>
+  </section>
+
+  <!-- ───────── CHARTS ───────── -->
+  <section class="card panel chart-card">
+    <header><h3>Performance</h3><span class="muted" id="perfNote">FPS · latency</span></header>
+    <div class="chart-box"><canvas id="chPerf"></canvas></div>
+  </section>
+  <section class="card panel chart-card">
+    <header><h3>Risk over time</h3><span class="muted">objects per level</span></header>
+    <div class="chart-box"><canvas id="chRisk"></canvas></div>
+  </section>
+  <section class="card panel chart-card">
+    <header><h3>Nearest object</h3><span class="muted">distance (m) · TTC (s)</span></header>
+    <div class="chart-box"><canvas id="chDist"></canvas></div>
+  </section>
+  <section class="card panel chart-card">
+    <header><h3>Object classes</h3><span class="muted">unique tracks</span></header>
+    <div class="chart-box donut"><canvas id="chCls"></canvas></div>
+  </section>
+
+  <!-- ───────── TABLE + EVENTS ───────── -->
+  <section class="card panel table-card">
+    <header><h3>Tracked objects</h3>
+      <div class="filters" id="riskFilter">
+        <button class="chip on" data-f="ALL">All</button>
+        <button class="chip" data-f="CRITICAL">Critical</button>
+        <button class="chip" data-f="WARNING">Warning</button>
+        <button class="chip" data-f="CAUTION">Caution</button>
+        <button class="chip" data-f="SAFE">Safe</button>
+      </div>
+    </header>
+    <div class="table-scroll">
+      <table id="objTable">
+        <thead><tr>
+          <th data-s="id">ID</th><th data-s="cls">Class</th><th data-s="dist" class="num">Dist (m)</th>
+          <th data-s="ttc" class="num">TTC (s)</th><th data-s="closing" class="num">Closing m/s</th>
+          <th data-s="conf" class="num">Conf</th><th data-s="risk">Risk</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="empty-row" id="objEmpty">No objects in view</div>
+    </div>
+    <div class="detail" id="detail" hidden>
+      <div class="detail-head"><b id="dTitle"></b><button class="chip" id="dClear">Clear selection</button></div>
+      <div class="detail-body"><canvas id="dSpark" height="70"></canvas>
+        <dl id="dStats"></dl></div>
+    </div>
+  </section>
+
+  <section class="card panel events-card">
+    <header><h3>Event log</h3>
+      <div class="filters">
+        <button class="chip" id="evClear">Clear</button>
+        <a class="chip" href="/api/export/events.csv">CSV</a>
+        <a class="chip" href="/api/export/telemetry.csv" title="Per-frame telemetry">Telemetry CSV</a>
+      </div>
+    </header>
+    <ul id="events"></ul>
+    <div class="empty-row" id="evEmpty">No events yet — alerts appear here.</div>
+  </section>
+</main>
+
+<footer class="foot">YOLOv8 + ByteTrack · MiDaS depth · Hough lane detection · built on the original SafePilot ADAS pipeline by Uday Thete</footer>
+
+<!-- ───────── SETTINGS DRAWER ───────── -->
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head"><h2>Controls</h2><button class="icon-btn" id="drawerClose" aria-label="Close">✕</button></div>
+  <div class="drawer-body">
+    <div class="presets"><label>Preset</label>
+      <div>
+        <button class="chip" data-preset="perf">Performance</button>
+        <button class="chip" data-preset="bal">Balanced</button>
+        <button class="chip" data-preset="qual">Quality</button>
+      </div>
+    </div>
+
+    <h4>Detection</h4>
+    <label class="row"><span>Confidence <b id="v_yolo_conf"></b></span><input type="range" data-k="yolo_conf" min="0.1" max="0.9" step="0.05"></label>
+    <label class="row"><span>NMS IoU <b id="v_yolo_iou"></b></span><input type="range" data-k="yolo_iou" min="0.2" max="0.8" step="0.05"></label>
+    <div class="row"><span>Classes</span>
+      <div class="chips" id="classChips">
+        <button class="chip" data-c="0">Pedestrian</button><button class="chip" data-c="1">Cyclist</button>
+        <button class="chip" data-c="2">Car</button><button class="chip" data-c="3">Motorcycle</button>
+        <button class="chip" data-c="5">Bus</button><button class="chip" data-c="7">Truck</button>
+      </div></div>
+
+    <h4>Modules</h4>
+    <label class="switch"><input type="checkbox" data-k="depth_enabled"><i></i><span>Depth estimation (distance &amp; TTC)</span></label>
+    <label class="switch"><input type="checkbox" data-k="lane_enabled"><i></i><span>Lane detection</span></label>
+    <label class="switch"><input type="checkbox" data-k="seg_enabled"><i></i><span>Road / sky segmentation</span></label>
+    <label class="row"><span>Depth every <b id="v_depth_interval"></b> frames</span><input type="range" data-k="depth_interval" min="1" max="8" step="1"></label>
+
+    <h4>Collision thresholds</h4>
+    <label class="row"><span>Critical TTC &lt; <b id="v_ttc_warn"></b> s</span><input type="range" data-k="ttc_warn" min="1" max="6" step="0.5"></label>
+    <label class="row"><span>Warning TTC &lt; <b id="v_ttc_caution"></b> s</span><input type="range" data-k="ttc_caution" min="2" max="12" step="0.5"></label>
+    <label class="row"><span>Critical distance &lt; <b id="v_danger_dist"></b> m</span><input type="range" data-k="danger_dist" min="3" max="20" step="1"></label>
+    <label class="row"><span>Warning distance &lt; <b id="v_warn_dist"></b> m</span><input type="range" data-k="warn_dist" min="8" max="40" step="1"></label>
+
+    <h4>Performance</h4>
+    <label class="row"><span>Processing size <b id="v_process_size"></b> px</span><input type="range" data-k="process_size" min="480" max="1280" step="160"></label>
+    <label class="row"><span>Stream quality <b id="v_jpeg_quality"></b></span><input type="range" data-k="jpeg_quality" min="40" max="95" step="5"></label>
+    <label class="switch"><input type="checkbox" data-k="realtime_sync"><i></i><span>Real-time sync (skip frames to keep up)</span></label>
+    <label class="switch"><input type="checkbox" data-k="loop"><i></i><span>Loop video</span></label>
+
+    <h4>Recordings</h4>
+    <ul class="rec-list" id="recList"><li class="muted">None yet</li></ul>
+  </div>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<!-- ───────── SOURCE MODAL ───────── -->
+<dialog id="srcModal">
+  <form method="dialog" class="modal-head"><h2>Video source</h2><button class="icon-btn" aria-label="Close">✕</button></form>
+  <div class="tabs" id="srcTabs">
+    <button class="tab on" data-t="library">Library</button>
+    <button class="tab" data-t="upload">Upload</button>
+    <button class="tab" data-t="browser">My webcam</button>
+    <button class="tab" data-t="camera">Server camera</button>
+    <button class="tab" data-t="rtsp">Stream URL</button>
+  </div>
+  <div class="tabpane" data-p="library"><div id="libList" class="lib"></div></div>
+  <div class="tabpane" data-p="upload" hidden>
+    <label class="dropzone" id="dropzone">
+      <input type="file" id="fileIn" accept="video/*" hidden>
+      <b>Drop a dashcam video here</b><span>or click to browse · mp4, mov, avi, mkv, webm</span>
+      <div class="progress" id="upProg" hidden><i></i></div>
+    </label>
+  </div>
+  <div class="tabpane" data-p="browser" hidden>
+    <p class="muted">Uses your browser’s camera (works from any device that opens this page). Frames are sent to the server for analysis.</p>
+    <button class="btn primary" id="startBrowserCam">Start webcam</button>
+  </div>
+  <div class="tabpane" data-p="camera" hidden>
+    <p class="muted">Camera attached to the machine running the server.</p>
+    <div class="inline"><input type="number" id="camIdx" min="0" value="0"><button class="btn primary" id="startCam">Open camera</button></div>
+  </div>
+  <div class="tabpane" data-p="rtsp" hidden>
+    <p class="muted">RTSP / HTTP stream (e.g. IP dashcam).</p>
+    <div class="inline"><input type="text" id="rtspUrl" placeholder="rtsp://user:pass@192.168.1.20:554/stream"><button class="btn primary" id="startRtsp">Connect</button></div>
+  </div>
+  <p class="err" id="srcErr" hidden></p>
+</dialog>
+
+<dialog id="helpModal">
+  <form method="dialog" class="modal-head"><h2>Keyboard shortcuts</h2><button class="icon-btn" aria-label="Close">✕</button></form>
+  <div class="keys">
+    <div><kbd>Space</kbd> play / pause</div><div><kbd>.</kbd> next frame</div>
+    <div><kbd>←</kbd> <kbd>→</kbd> seek ∓5 s</div><div><kbd>Home</kbd> restart</div>
+    <div><kbd>S</kbd> snapshot</div><div><kbd>R</kbd> record</div>
+    <div><kbd>F</kbd> fullscreen</div><div><kbd>M</kbd> sound alerts</div>
+    <div><kbd>C</kbd> controls drawer</div><div><kbd>O</kbd> change source</div>
+    <div><kbd>B</kbd> boxes</div><div><kbd>I</kbd> info tags</div>
+    <div><kbd>T</kbd> trails</div><div><kbd>L</kbd> lanes</div>
+    <div><kbd>G</kbd> segmentation</div><div><kbd>H</kbd> HUD bars</div>
+    <div><kbd>W</kbd> warning banner</div><div><kbd>Esc</kbd> deselect / close</div>
+  </div>
+  <p class="muted">Tip: click any object in the video or in the bird’s-eye view to lock onto it.</p>
+</dialog>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<video id="camVid" playsinline muted hidden></video>
+
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

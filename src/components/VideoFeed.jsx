@@ -1,15 +1,23 @@
+import { Camera } from "lucide-react";
+
 export default function VideoFeed({ title, src, height }) {
   return (
-    <div className="bg-slate-900/60 border border-slate-800 rounded-xl overflow-hidden">
-      <div className="px-3 py-2 text-slate-300 border-b border-slate-800 flex items-center justify-between">
-        <span>{title}</span>
-        <span className="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-400">Feed Offline</span>
+    <div className="card flex h-full flex-col overflow-hidden">
+      <div className="flex items-center justify-between border-b border-line px-3 py-2">
+        <div className="flex items-center gap-1.5 text-[11px] font-medium text-ink-2">
+          <Camera size={12} className="text-ink-3" />
+          {title}
+        </div>
+        <span className="pill pill-info">Offline</span>
       </div>
-      <div className={`w-full bg-slate-950 flex items-center justify-center ${height ? '' : 'aspect-video'}`} style={height ? { height } : undefined}>
+      <div
+        className={`flex w-full items-center justify-center bg-canvas ${height ? "" : "aspect-video"}`}
+        style={height ? { height } : undefined}
+      >
         {src ? (
-          <img src={src} alt={title} className="w-full h-full object-cover" />
+          <img src={src} alt={title} className="h-full w-full object-cover" />
         ) : (
-          <span className="text-slate-600">No stream</span>
+          <span className="text-[11px] uppercase tracking-[0.08em] text-ink-3">No signal</span>
         )}
       </div>
     </div>

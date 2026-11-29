@@ -41,7 +41,7 @@ const activeSessions = {};
 // ----------------------------------------------------------------------
 // 3. MQTT SETUP (HivMQ)
 // ----------------------------------------------------------------------
-const mqttUrl = `mkts://${process.env.VITE_HIVEMQ_HOST}:${process.env.VITE_HIVEMQ_PORT}`;
+const mqttUrl = `mqtts://${process.env.VITE_HIVEMQ_HOST}:${process.env.VITE_HIVEMQ_PORT}`;
 const mqttClient = mqtt.connect(mqttUrl, {
   username: process.env.VITE_HIVEMQ_USERNAME,
   password: process.env.VITE_HIVEMQ_PASSWORD,

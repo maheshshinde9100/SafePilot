@@ -1,22 +1,60 @@
+import { Bell } from "lucide-react";
 import { useSocket } from "../context/WebSocketContext";
+
+const LEVEL = {
+  critical: { dot: "bg-rose-400", text: "text-rose-300", label: "Critical" },
+  warning: { dot: "bg-amber-400", text: "text-amber-300", label: "Warning" },
+  info: { dot: "bg-sky-400", text: "text-sky-300", label: "Info" },
+};
+
+function fmt(ts) {
+  try {
+    return new Date(ts).toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "—";
+  }
+}
 
 export default function AlertsFeed() {
   const { alerts } = useSocket();
+
   return (
-    <div className="bg-slate-900/60 border border-slate-800 rounded-xl overflow-hidden flex flex-col">
-      <div className="px-3 py-2 text-slate-300 border-b border-slate-800">Active Alerts</div>
-      <div className="p-3 flex-1 space-y-2 max-h-80 overflow-auto">
-        {alerts.length === 0 && <div className="text-slate-500 text-sm">No active alerts.</div>}
-        {alerts.map((a) => (
-          <div key={a.id} className={`rounded-lg p-3 border ${a.level === "critical" ? "border-rose-500/50 bg-rose-500/10" : a.level === "warning" ? "border-amber-400/50 bg-amber-400/10" : "border-slate-700 bg-slate-800/50"}`}>
-            <div className="flex justify-between text-xs text-slate-400">
-              <span>{new Date(a.ts).toLocaleString()}</span>
-              <span className={`uppercase ${a.level === "critical" ? "text-rose-300" : a.level === "warning" ? "text-amber-300" : "text-slate-400"}`}>{a.level || "info"}</span>
+    <div className="card flex flex-col">
+      <div className="card-head">
+        <div className="flex items-center gap-2">
+          <Bell size={14} className="text-ink-3" />
+          <span className="h2">Active alerts</span>
+        </div>
+        <span className="pill pill-info">{alerts.length}</span>
+      </div>
+
+      <div className="max-h-[420px] flex-1 divide-y divide-white/[0.04] overflow-auto">
+        {alerts.length === 0 && (
+          <div className="px-5 py-8 text-center text-[13px] text-ink-3">No active alerts.</div>
+        )}
+        {alerts.map((a) => {
+          const tone = LEVEL[a.level] || LEVEL.info;
+          return (
+            <div key={a.id} className="px-5 py-3.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <span className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
+                  <span className={`text-[10px] font-medium uppercase tracking-[0.08em] ${tone.text}`}>
+                    {tone.label}
+                  </span>
+                </div>
+                <span className="text-[10px] text-ink-3">{fmt(a.ts)}</span>
+              </div>
+              <div className="mt-1.5 text-[13px] text-ink">{a.title || "Alert"}</div>
+              {a.description && <div className="mt-0.5 text-[12px] leading-relaxed text-ink-3">{a.description}</div>}
             </div>
-            <div className="mt-1 text-slate-200 font-medium">{a.title || "Alert"}</div>
-            {a.description && <div className="text-slate-400 text-sm">{a.description}</div>}
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

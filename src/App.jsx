@@ -269,8 +269,8 @@ function App() {
                 </thead>
                 <tbody>
                   {logs.length > 0 ? (
-                    logs.map((log) => (
-                      <tr>
+                    logs.map((log, index) => (
+                      <tr key={index}>
                         <td className="py-2 pl-4 font-[Fira_Code]">
                           {log.date.toLocaleString("en-US", {
                             month: "short",
