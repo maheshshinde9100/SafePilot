@@ -1,0 +1,11 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# YOLO weights (ultralytics downloads these automatically on first run)
+*.pt
+
+# Runtime artifacts
+uploads/
+recordings/

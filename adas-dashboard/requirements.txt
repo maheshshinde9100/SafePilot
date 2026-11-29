@@ -1,0 +1,9 @@
+flask>=3.0
+opencv-python>=4.9
+numpy>=1.26
+scipy>=1.11
+torch>=2.2
+torchvision>=0.17
+ultralytics>=8.3
+lap>=0.5.12
+timm>=0.9          # needed by the MiDaS depth model
