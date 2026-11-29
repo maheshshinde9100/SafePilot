@@ -1,77 +1,86 @@
+import { AlertTriangle, KeyRound, SlidersHorizontal, Wifi } from "lucide-react";
 import ControlPad from "../components/ControlPad";
 import ProtectedRoute from "../components/ProtectedRoute";
 import VideoFeed from "../components/VideoFeed";
 import ESP32Camera from "../components/ESP32Camera";
 import { useSocket } from "../context/WebSocketContext";
 
+function StatusCard({ icon: Icon, label, value, ok, detail }) {
+  return (
+    <div className="card p-4">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-ink-3">{label}</span>
+        <Icon size={13} className="text-ink-3" />
+      </div>
+      <div className={`mt-2.5 flex items-center gap-2 text-[15px] font-medium ${ok ? "text-emerald-300" : "text-ink-2"}`}>
+        <span className={`h-1.5 w-1.5 rounded-full ${ok ? "bg-emerald-400" : "bg-ink-3"}`} />
+        {value}
+      </div>
+      {detail && <div className="mt-1 truncate text-[11px] text-ink-3">{detail}</div>}
+    </div>
+  );
+}
+
 export default function ControlsPage() {
   const { ignition, remoteControl, authEvent, lastEmergency } = useSocket();
-  // Layout: keep feeds and controls visible simultaneously using viewport units
+
   return (
     <ProtectedRoute allowedRoles={["admin", "owner"]}>
-      <div className="min-h-screen bg-slate-950 text-slate-100">
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <div className="flex items-center justify-between mb-4">
-            <h1 className="text-xl text-cyan-300">Remote Controls</h1>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] text-slate-500 uppercase tracking-widest font-mono">LIVE_CAM: ESP32_QC_01</span>
+      <div className="page">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="eyebrow">Override</div>
+            <h1 className="h1 mt-1.5">Remote controls</h1>
+            <p className="muted mt-1.5">Live feeds from the vehicle with manual override when authorized.</p>
+          </div>
+          <span className="pill pill-info self-start sm:self-auto">Camera · ESP32_QC_01</span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <StatusCard icon={Wifi} label="Ignition" value={ignition?.ready ? "Ready" : "Blocked"} ok={!!ignition?.ready} detail={ignition?.reason} />
+          <StatusCard icon={SlidersHorizontal} label="Remote control" value={remoteControl?.enabled ? "Enabled" : "Disabled"} ok={!!remoteControl?.enabled} detail={remoteControl?.reason} />
+          <StatusCard icon={KeyRound} label="Driver verification" value={authEvent?.verified ? "Verified" : "Pending"} ok={!!authEvent?.verified} detail={authEvent?.method ? `Method: ${authEvent.method}` : null} />
+        </div>
+
+        {lastEmergency && (
+          <div className="card flex items-start gap-3 border-rose-500/30 bg-rose-500/[0.06] p-4">
+            <AlertTriangle size={16} className="mt-0.5 shrink-0 text-rose-300" />
+            <div className="min-w-0">
+              <div className="text-[13px] font-medium text-rose-200">Emergency event detected</div>
+              <div className="mt-0.5 text-[12px] text-rose-300/80">
+                Alcohol {lastEmergency.alcoholLevel}% · Heart {lastEmergency.heartRate} bpm ·{" "}
+                {lastEmergency.location?.lat?.toFixed?.(4)}, {lastEmergency.location?.lng?.toFixed?.(4)}
+              </div>
             </div>
           </div>
+        )}
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
-            <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-3 shadow-lg hover:border-slate-700 transition-all">
-              <div className="text-slate-400 text-xs">Ignition</div>
-              <div className={`text-lg transition-colors ${ignition?.ready ? 'text-emerald-300' : 'text-rose-300'}`}>{ignition?.ready ? 'Ready' : 'Blocked'}</div>
-              {ignition?.reason && <div className="text-slate-400 text-xs mt-1">{ignition.reason}</div>}
-            </div>
-            <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-3 shadow-lg hover:border-slate-700 transition-all">
-              <div className="text-slate-400 text-xs">Remote Control</div>
-              <div className={`text-lg transition-colors ${remoteControl?.enabled ? 'text-emerald-300' : 'text-slate-300'}`}>{remoteControl?.enabled ? 'Enabled' : 'Disabled'}</div>
-              {remoteControl?.reason && <div className="text-slate-400 text-xs mt-1">{remoteControl.reason}</div>}
-            </div>
-            <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-3 shadow-lg hover:border-slate-700 transition-all">
-              <div className="text-slate-400 text-xs">Driver Verification</div>
-              <div className={`text-lg transition-colors ${authEvent?.verified ? 'text-emerald-300' : 'text-slate-300'}`}>{authEvent?.verified ? 'Verified' : 'Pending'}</div>
-              {authEvent?.method && <div className="text-slate-400 text-xs mt-1">Method: {authEvent.method}</div>}
-            </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <ESP32Camera />
           </div>
+          <div className="grid grid-rows-2 gap-4">
+            <VideoFeed title="Rear view" height="100%" />
+            <VideoFeed title="Driver cam" height="100%" />
+          </div>
+        </div>
 
-          {lastEmergency && (
-            <div className="rounded-xl border border-rose-500/60 bg-rose-500/10 p-3 mb-3 animate-pulse">
-              <div className="text-rose-300 font-semibold flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
-                Emergency Event Detected
-              </div>
-              <div className="text-slate-300 text-xs mt-1 px-4">Alcohol {lastEmergency.alcoholLevel}% · Heart {lastEmergency.heartRate} bpm · {lastEmergency.location?.lat?.toFixed?.(4)}, {lastEmergency.location?.lng?.toFixed?.(4)}</div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <ControlPad disabled={!remoteControl?.enabled} />
+          </div>
+          <div className="card p-5">
+            <div className="eyebrow">Keyboard</div>
+            <div className="mt-3 space-y-2 text-[12px] text-ink-3">
+              <div className="flex items-center justify-between"><span>Move forward</span><span className="kbd">W</span></div>
+              <div className="flex items-center justify-between"><span>Move backward</span><span className="kbd">S</span></div>
+              <div className="flex items-center justify-between"><span>Turn left</span><span className="kbd">A</span></div>
+              <div className="flex items-center justify-between"><span>Turn right</span><span className="kbd">D</span></div>
+              <div className="flex items-center justify-between"><span>Speed</span><span className="kbd">+ / −</span></div>
             </div>
-          )}
-
-          <div className="flex flex-col gap-4" style={{ height: "calc(100vh - 120px)" }}>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4" style={{ height: "65%" }}>
-              {/* LIVE ESP32 Camera Feed (Front View) */}
-              <div className="bg-slate-900 border border-slate-700 rounded-xl overflow-hidden shadow-2xl transition-all hover:scale-[1.005]">
-                <div className="px-3 py-2 bg-slate-800 border-b border-slate-700 flex items-center justify-between">
-                  <span className="text-xs uppercase font-bold tracking-widest text-emerald-400">Live: Front View</span>
-                  <div className="flex items-center gap-2">
-                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
-                    <span className="text-[10px] text-slate-400">WS://STREAM_READY</span>
-                  </div>
-                </div>
-                <div className="flex-grow p-1 h-full">
-                  <ESP32Camera />
-                </div>
-              </div>
-
-              {/* Other Static/Backup Feeds */}
-              <div className="grid grid-cols-2 gap-2 h-full">
-                <VideoFeed title="Rear-view" height="100%" />
-                <VideoFeed title="Driver Cam" height="100%" />
-              </div>
-            </div>
-
-            <div style={{ height: "35%" }} className="overflow-hidden bg-slate-900/40 rounded-xl p-1 border border-slate-800">
-              <ControlPad disabled={!remoteControl?.enabled} />
-            </div>
+            <p className="mt-4 border-t border-line pt-3 text-[11px] leading-relaxed text-ink-3">
+              Controls engage automatically only after a critical event is confirmed.
+            </p>
           </div>
         </div>
       </div>

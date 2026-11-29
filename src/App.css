@@ -1,76 +1,231 @@
 @import "tailwindcss";
 
-summary::-webkit-details-marker {
-  display: none
+@theme {
+  --font-sans: "Outfit", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #121212;
+  --color-surface: #191919;
+  --color-line: #313131;
+  --color-ink: #e7e7e7;
+  --color-ink-2: #d0d0d0;
+  --color-ink-3: #a0a0a0;
+  --color-accent: #3444da;
+  --color-accent-deep: #26308a;
+  --color-accent-soft: #9fa3fc;
 }
 
-/* Vehicle Control Slider Styling */
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background: rgba(52, 68, 218, 0.35);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #313131 transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: #313131;
+    border-radius: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer components {
+  .page {
+    @apply mx-auto w-full max-w-[1320px] space-y-6 px-5 py-6 lg:px-8 lg:py-8;
+  }
+
+  .card {
+    @apply rounded-md border border-line bg-surface;
+  }
+
+  .card-head {
+    @apply flex items-center justify-between gap-3 border-b border-line px-5 py-3.5;
+  }
+
+  .eyebrow {
+    @apply text-[10px] font-medium uppercase tracking-[0.16em] text-ink-3;
+  }
+
+  .h1 {
+    @apply text-[26px] font-medium leading-tight text-ink;
+  }
+
+  .h2 {
+    @apply text-[15px] font-medium leading-snug text-ink;
+  }
+
+  .muted {
+    @apply text-[13px] leading-relaxed text-ink-3;
+  }
+
+  .metric {
+    @apply text-[26px] font-medium leading-none tabular-nums text-ink;
+  }
+
+  .btn {
+    @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md border border-line bg-transparent px-3 text-[13px] font-medium text-ink-2 transition-colors duration-200 hover:border-[#464646] hover:bg-white/[0.04] hover:text-ink disabled:pointer-events-none disabled:opacity-40;
+  }
+
+  .btn-primary {
+    @apply border-transparent bg-[#e7e7e7] text-black hover:bg-white hover:text-black;
+  }
+
+  .btn-accent {
+    @apply border-transparent bg-accent text-white hover:bg-[#3f4fe4];
+  }
+
+  .btn-danger {
+    @apply border-rose-500/30 bg-rose-500/10 text-rose-300 hover:border-rose-500/50 hover:bg-rose-500/20 hover:text-rose-200;
+  }
+
+  .btn-ghost {
+    @apply border-transparent bg-transparent text-ink-3 hover:bg-white/[0.04] hover:text-ink;
+  }
+
+  .btn-sm {
+    @apply h-8 px-2.5 text-[12px];
+  }
+
+  .input {
+    @apply h-9 w-full rounded-md border border-line bg-canvas px-3 text-[13px] text-ink outline-none transition-colors duration-200 placeholder:text-ink-3/60 focus:border-accent-soft;
+  }
+
+  .select {
+    @apply h-9 rounded-md border border-line bg-canvas px-2.5 text-[13px] text-ink outline-none transition-colors duration-200 focus:border-accent-soft;
+  }
+
+  .label {
+    @apply mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3;
+  }
+
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-[4px] border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em];
+  }
+
+  .pill-ok {
+    @apply border-emerald-500/25 bg-emerald-500/10 text-emerald-300;
+  }
+
+  .pill-warn {
+    @apply border-amber-500/25 bg-amber-500/10 text-amber-300;
+  }
+
+  .pill-bad {
+    @apply border-rose-500/25 bg-rose-500/10 text-rose-300;
+  }
+
+  .pill-info {
+    @apply border-white/10 bg-white/[0.04] text-ink-2;
+  }
+
+  .kbd {
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded-[4px] border border-line bg-white/[0.03] px-1.5 font-mono text-[10px] text-ink-2;
+  }
+
+  .table {
+    @apply w-full text-left text-[13px];
+  }
+
+  .th {
+    @apply border-b border-line px-4 py-2.5 text-[10px] font-medium uppercase tracking-[0.1em] text-ink-3;
+  }
+
+  .td {
+    @apply border-b border-white/[0.04] px-4 py-3 align-middle text-ink-2;
+  }
+
+  .nav-item {
+    @apply flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium text-ink-3 transition-colors duration-200 hover:bg-white/[0.04] hover:text-ink;
+  }
+
+  .nav-item-active {
+    @apply bg-white/[0.06] text-ink;
+  }
+
+  .row-hover {
+    @apply transition-colors duration-150 hover:bg-white/[0.02];
+  }
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Sliders — indigo accent per design system */
 .slider {
   -webkit-appearance: none;
   appearance: none;
-  background: transparent;
+  height: 6px;
+  border-radius: 999px;
+  background: #313131;
   cursor: pointer;
-}
-
-.slider::-webkit-slider-track {
-  background: #334155;
-  height: 8px;
-  border-radius: 4px;
+  outline: none;
 }
 
 .slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  background: #06b6d4;
-  height: 20px;
-  width: 20px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
+  background: #9fa3fc;
+  border: 2px solid #121212;
   cursor: pointer;
-  box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
-  transition: all 0.2s ease;
+  transition: background 0.2s ease;
 }
 
 .slider::-webkit-slider-thumb:hover {
-  background: #0891b2;
-  box-shadow: 0 0 15px rgba(6, 182, 212, 0.7);
-  transform: scale(1.1);
-}
-
-.slider::-moz-range-track {
-  background: #334155;
-  height: 8px;
-  border-radius: 4px;
-  border: none;
+  background: #b7bafe;
 }
 
 .slider::-moz-range-thumb {
-  background: #06b6d4;
-  height: 20px;
-  width: 20px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
+  background: #9fa3fc;
+  border: 2px solid #121212;
   cursor: pointer;
-  border: none;
-  box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
-  transition: all 0.2s ease;
 }
 
-.slider::-moz-range-thumb:hover {
-  background: #0891b2;
-  box-shadow: 0 0 15px rgba(6, 182, 212, 0.7);
-  transform: scale(1.1);
+/* Map (Leaflet) dark theme adjustments */
+.leaflet-container {
+  background: #121212;
+  font-family: "Outfit", sans-serif;
 }
 
-.checker-background::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  background-image: linear-gradient(#e6e6e690 1px, transparent 1px),
-  linear-gradient(90deg, #e6e6e690 1px, transparent 1px);
-  background-size: 3.7em 3.7em;
-  mask-image: radial-gradient(ellipse at 50% 40%, black 0%, transparent 55%);
-  z-index: -1;
-  background-position-x: center;
+.leaflet-control-attribution {
+  background: rgba(18, 18, 18, 0.75) !important;
+  color: #a0a0a0 !important;
+  font-size: 10px !important;
+}
+
+.leaflet-control-attribution a {
+  color: #9fa3fc !important;
 }

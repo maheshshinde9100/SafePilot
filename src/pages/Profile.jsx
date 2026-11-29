@@ -13,11 +13,15 @@ export default function Profile() {
   useEffect(() => {
     (async () => {
       try {
-        // Try to load a matching profile from the optional Users collection
         const docs = await listUsers(200).catch(() => []);
         const match = Array.isArray(docs) ? docs.find((d) => d.email === user?.email) : null;
         if (match) {
-          setProfile({ $id: match.$id, name: match.name || user?.name || "", email: match.email || user?.email || "", role: match.role || role || "user" });
+          setProfile({
+            $id: match.$id,
+            name: match.name || user?.name || "",
+            email: match.email || user?.email || "",
+            role: match.role || role || "user",
+          });
         } else {
           setProfile({ name: user?.name || "", email: user?.email || "", role: role || "user" });
         }
@@ -44,34 +48,58 @@ export default function Profile() {
   }
 
   return (
-    <ProtectedRoute allowedRoles={["admin","owner","driver"]}>
-      <div className="min-h-screen bg-slate-950 text-slate-100">
-        <div className="max-w-xl mx-auto px-4 py-6 space-y-4">
-          <h1 className="text-xl text-cyan-300">Profile</h1>
-          {loading ? (
-            <div className="text-slate-400">Loading...</div>
-          ) : (
-            <div className="space-y-3 bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+    <ProtectedRoute allowedRoles={["admin", "owner", "driver"]}>
+      <div className="page">
+        <div>
+          <div className="eyebrow">Account</div>
+          <h1 className="h1 mt-1.5">Profile</h1>
+          <p className="muted mt-1.5">Details associated with your SafePilot account.</p>
+        </div>
+
+        {loading ? (
+          <div className="card px-5 py-10 text-center text-[13px] text-ink-3">Loading profile…</div>
+        ) : (
+          <div className="card max-w-[560px] p-5">
+            <div className="space-y-4">
               <div>
-                <label className="text-sm text-slate-400">Name</label>
-                <input value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} className="mt-1 w-full rounded-md bg-slate-950 border border-slate-800 px-3 py-2 focus:ring-2 focus:ring-cyan-500 outline-none" />
+                <label className="label" htmlFor="name">Full name</label>
+                <input
+                  id="name"
+                  value={profile.name}
+                  onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+                  className="input"
+                />
               </div>
               <div>
-                <label className="text-sm text-slate-400">Email</label>
-                <input value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} className="mt-1 w-full rounded-md bg-slate-950 border border-slate-800 px-3 py-2 focus:ring-2 focus:ring-cyan-500 outline-none" />
+                <label className="label" htmlFor="email">Email</label>
+                <input
+                  id="email"
+                  value={profile.email}
+                  onChange={(e) => setProfile({ ...profile, email: e.target.value })}
+                  className="input"
+                />
               </div>
               <div>
-                <label className="text-sm text-slate-400">Role</label>
-                <input value={profile.role} disabled className="mt-1 w-full rounded-md bg-slate-950 border border-slate-800 px-3 py-2 text-slate-400" />
+                <label className="label" htmlFor="role">Role</label>
+                <input id="role" value={profile.role} disabled className="input text-ink-3" />
+                <p className="mt-1.5 text-[11px] text-ink-3">Roles are managed by an administrator.</p>
               </div>
-              {error && <div className="text-rose-400 text-sm">{String(error)}</div>}
-              <div className="flex justify-end gap-2">
-                <button onClick={save} disabled={saving} className="px-3 py-2 rounded-md bg-emerald-700/80 hover:bg-emerald-700 disabled:opacity-60">{saving ? "Saving..." : "Save"}</button>
+
+              {error && (
+                <div className="rounded-md border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-[12px] text-rose-300">
+                  {String(error)}
+                </div>
+              )}
+
+              <div className="flex items-center justify-between border-t border-line pt-4">
+                <span className="text-[11px] text-ink-3">Saved to the Users collection.</span>
+                <button onClick={save} disabled={saving} className="btn btn-primary">
+                  {saving ? "Saving…" : "Save changes"}
+                </button>
               </div>
             </div>
-          )}
-          <div className="text-slate-500 text-xs">Note: Profile writes to the optional Users collection configured via VITE_APPWRITE_COL_USERS.</div>
-        </div>
+          </div>
+        )}
       </div>
     </ProtectedRoute>
   );

@@ -1,7 +1,18 @@
 import { useEffect, useState } from "react";
+import { Car, Trash2 } from "lucide-react";
 import ProtectedRoute from "../components/ProtectedRoute";
 import { useAuth } from "../context/AuthContext";
 import { deleteCar, listCars, upsertCar, listDriverProfiles, listAssignments, assignDriver, unassignDriver } from "../lib/dataService";
+
+const FIELDS = [
+  { key: "alias", label: "Alias", placeholder: "Unit 01" },
+  { key: "plateNumber", label: "Plate", placeholder: "MH 01 AB 1234" },
+  { key: "vin", label: "VIN", placeholder: "17-character VIN" },
+  { key: "make", label: "Make", placeholder: "Toyota" },
+  { key: "model", label: "Model", placeholder: "Innova" },
+  { key: "year", label: "Year", placeholder: "2024" },
+  { key: "color", label: "Color", placeholder: "White" },
+];
 
 export default function OwnerGarage() {
   const { user, role } = useAuth();
@@ -11,7 +22,7 @@ export default function OwnerGarage() {
   const [drivers, setDrivers] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [assignBusy, setAssignBusy] = useState(false);
-  const [selectedByCar, setSelectedByCar] = useState({}); // { [carId]: driverProfileId }
+  const [selectedByCar, setSelectedByCar] = useState({});
 
   const [form, setForm] = useState({ alias: "", plateNumber: "", vin: "", make: "", model: "", year: "", color: "" });
   const canEdit = role === "owner" || role === "admin";
@@ -68,7 +79,6 @@ export default function OwnerGarage() {
     try {
       const created = await assignDriver({ ownerId: user.$id, carId, driverProfileId });
       setAssignments((prev) => [created, ...prev]);
-      // clear local select
       setSelectedByCar((m) => ({ ...m, [carId]: "" }));
     } catch (e) {
       setError(e?.message || "Failed to assign driver");
@@ -90,87 +100,137 @@ export default function OwnerGarage() {
   }
 
   return (
-    <ProtectedRoute allowedRoles={["owner","admin"]}>
-      <div className="min-h-screen bg-slate-950 text-slate-100">
-        <div className="max-w-6xl mx-auto px-4 py-6 space-y-4">
-          <h1 className="text-xl text-cyan-300">Garage</h1>
-          {error && <div className="text-rose-400 text-sm">{String(error)}</div>}
+    <ProtectedRoute allowedRoles={["owner", "admin"]}>
+      <div className="page">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="eyebrow">Fleet</div>
+            <h1 className="h1 mt-1.5">Garage</h1>
+            <p className="muted mt-1.5">Manage rental vehicles, availability and active driver assignments.</p>
+          </div>
+          <span className="pill pill-info self-start sm:self-auto">{cars.length} vehicles</span>
+        </div>
 
-          {canEdit && (
-            <form onSubmit={saveCar} className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 grid grid-cols-2 md:grid-cols-6 gap-3">
-              <input className="bg-slate-950 border border-slate-800 rounded px-2 py-1" placeholder="Alias" value={form.alias} onChange={(e) => setForm({ ...form, alias: e.target.value })} />
-              <input className="bg-slate-950 border border-slate-800 rounded px-2 py-1" placeholder="Plate Number" value={form.plateNumber} onChange={(e) => setForm({ ...form, plateNumber: e.target.value })} />
-              <input className="bg-slate-950 border border-slate-800 rounded px-2 py-1" placeholder="VIN" value={form.vin} onChange={(e) => setForm({ ...form, vin: e.target.value })} />
-              <input className="bg-slate-950 border border-slate-800 rounded px-2 py-1" placeholder="Make" value={form.make} onChange={(e) => setForm({ ...form, make: e.target.value })} />
-              <input className="bg-slate-950 border border-slate-800 rounded px-2 py-1" placeholder="Model" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} />
-              <input className="bg-slate-950 border border-slate-800 rounded px-2 py-1" placeholder="Year" value={form.year} onChange={(e) => setForm({ ...form, year: e.target.value })} />
-              <input className="bg-slate-950 border border-slate-800 rounded px-2 py-1 md:col-span-2" placeholder="Color" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} />
-              <div className="md:col-span-2 flex items-center justify-end"><button className="px-3 py-2 rounded-md bg-emerald-700/80 hover:bg-emerald-700">Add Car</button></div>
-            </form>
-          )}
+        {error && (
+          <div className="card border-rose-500/30 bg-rose-500/[0.06] px-4 py-3 text-[12px] text-rose-300">{String(error)}</div>
+        )}
 
-          {loading ? (
-            <div className="text-slate-400">Loading...</div>
-          ) : (
-            <div className="space-y-3">
-              {cars.map((c) => {
-                const active = activeAssignmentForCar(c.$id);
-                const availableDrivers = drivers;
-                return (
-                  <div key={c.$id} className="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="text-slate-200 text-lg">
-                        {c.alias || `${c.make || '-'} ${c.model || ''}`}
+        {canEdit && (
+          <form onSubmit={saveCar} className="card p-5">
+            <div className="flex items-center gap-2">
+              <Car size={14} className="text-ink-3" />
+              <span className="h2">Add vehicle</span>
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {FIELDS.map((f) => (
+                <div key={f.key}>
+                  <label className="label" htmlFor={`car-${f.key}`}>{f.label}</label>
+                  <input
+                    id={`car-${f.key}`}
+                    className="input"
+                    placeholder={f.placeholder}
+                    value={form[f.key]}
+                    onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                  />
+                </div>
+              ))}
+              <div className="flex items-end">
+                <button className="btn btn-primary w-full">Save vehicle</button>
+              </div>
+            </div>
+          </form>
+        )}
+
+        {loading ? (
+          <div className="card px-5 py-10 text-center text-[13px] text-ink-3">Loading vehicles…</div>
+        ) : cars.length === 0 ? (
+          <div className="card px-5 py-12 text-center">
+            <div className="text-[13px] text-ink-2">No vehicles yet</div>
+            <div className="mt-1 text-[12px] text-ink-3">Add your first vehicle to start assigning drivers.</div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {cars.map((c) => {
+              const active = activeAssignmentForCar(c.$id);
+              const activeDriver = drivers.find((d) => d.$id === active?.driverProfileId);
+              return (
+                <div key={c.$id} className="card flex flex-col p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="truncate text-[15px] font-medium text-ink">
+                        {c.alias || `${c.make || "—"} ${c.model || ""}`}
                       </div>
-                      {canEdit && (
-                        <button onClick={() => removeCar(c.$id)} className="px-3 py-1 rounded bg-rose-700/80 border border-rose-600 text-sm">Delete</button>
-                      )}
+                      <div className="mt-0.5 font-mono text-[11px] text-ink-3">{c.plateNumber || "No plate"}</div>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
-                      <div className="space-y-1">
-                        <div className="text-slate-400 text-xs">Plate</div>
-                        <div className="text-slate-300 break-all">{c.plateNumber || '-'}</div>
-                        <div className="text-slate-400 text-xs mt-2">VIN</div>
-                        <div className="text-slate-300 break-all">{c.vin || '-'}</div>
+                    {canEdit && (
+                      <button
+                        onClick={() => removeCar(c.$id)}
+                        className="btn btn-ghost h-8 w-8 shrink-0 px-0 text-ink-3 hover:text-rose-300"
+                        aria-label="Delete vehicle"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                  </div>
+
+                  <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-line pt-4 text-[12px]">
+                    {[
+                      ["Make", c.make],
+                      ["Model", c.model],
+                      ["Year", c.year],
+                      ["Color", c.color],
+                      ["VIN", c.vin],
+                    ].map(([k, v]) => (
+                      <div key={k} className={k === "VIN" ? "col-span-2" : ""}>
+                        <dt className="text-[10px] uppercase tracking-[0.08em] text-ink-3">{k}</dt>
+                        <dd className="mt-0.5 truncate text-ink-2">{v || "—"}</dd>
                       </div>
-                      <div className="space-y-1">
-                        <div className="text-slate-400 text-xs">Make</div>
-                        <div className="text-slate-300">{c.make || '-'}</div>
-                        <div className="text-slate-400 text-xs mt-2">Model</div>
-                        <div className="text-slate-300">{c.model || '-'}</div>
-                        <div className="text-slate-400 text-xs mt-2">Year</div>
-                        <div className="text-slate-300">{c.year || '-'}</div>
-                        <div className="text-slate-400 text-xs mt-2">Color</div>
-                        <div className="text-slate-300">{c.color || '-'}</div>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="text-slate-400 text-xs">Driver Assignment</div>
-                        {active ? (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-xs border border-emerald-500/40">Active</span>
-                            <div className="text-slate-200 text-sm">{drivers.find(d => d.$id === active.driverProfileId)?.name || drivers.find(d => d.$id === active.driverProfileId)?.email || active.driverProfileId}</div>
-                            {canEdit && <button disabled={assignBusy} onClick={() => doUnassign(active.$id)} className="px-2 py-1 rounded bg-amber-600/80 hover:bg-amber-600 border border-amber-500 text-xs">Unassign</button>}
-                          </div>
-                        ) : (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <select value={selectedByCar[c.$id] || ""} onChange={(e) => setSelectedByCar((m) => ({ ...m, [c.$id]: e.target.value }))} className="bg-slate-950 border border-slate-800 rounded px-2 py-1 text-sm">
-                              <option value="">Select driver</option>
-                              {availableDrivers.map((d) => (
-                                <option key={d.$id} value={d.$id}>{d.name || d.email}</option>
-                              ))}
-                            </select>
-                            {canEdit && <button disabled={assignBusy || !selectedByCar[c.$id]} onClick={() => doAssign(c.$id)} className="px-2 py-1 rounded bg-emerald-700/80 hover:bg-emerald-700 border border-emerald-600 text-xs">Assign</button>}
-                          </div>
+                    ))}
+                  </dl>
+
+                  <div className="mt-4 border-t border-line pt-4">
+                    <div className="text-[10px] uppercase tracking-[0.08em] text-ink-3">Driver assignment</div>
+                    {active ? (
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="truncate text-[12px] text-ink-2">{activeDriver?.name || activeDriver?.email || active.driverProfileId}</div>
+                          <span className="pill pill-ok mt-1">Active</span>
+                        </div>
+                        {canEdit && (
+                          <button disabled={assignBusy} onClick={() => doUnassign(active.$id)} className="btn btn-sm">
+                            Unassign
+                          </button>
                         )}
                       </div>
-                    </div>
+                    ) : (
+                      <div className="mt-2 flex items-center gap-2">
+                        <select
+                          value={selectedByCar[c.$id] || ""}
+                          onChange={(e) => setSelectedByCar((m) => ({ ...m, [c.$id]: e.target.value }))}
+                          className="select h-8 min-w-0 flex-1"
+                        >
+                          <option value="">Select driver</option>
+                          {drivers.map((d) => (
+                            <option key={d.$id} value={d.$id}>{d.name || d.email}</option>
+                          ))}
+                        </select>
+                        {canEdit && (
+                          <button
+                            disabled={assignBusy || !selectedByCar[c.$id]}
+                            onClick={() => doAssign(c.$id)}
+                            className="btn btn-sm"
+                          >
+                            Assign
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
-                );
-              })}
-              {cars.length === 0 && <div className="text-slate-500">No cars yet.</div>}
-            </div>
-          )}
-        </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </ProtectedRoute>
   );

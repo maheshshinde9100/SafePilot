@@ -1,20 +1,39 @@
-export default function Sparkline({ data = [], color = "#22d3ee", width = 200, height = 48, strokeWidth = 2 }) {
+export default function Sparkline({
+  data = [],
+  color = "#9fa3fc",
+  height = 48,
+  strokeWidth = 1.75,
+}) {
   if (!Array.isArray(data) || data.length === 0) {
-    return <div className="text-slate-500 text-xs">No data</div>;
+    return <div className="text-[11px] text-ink-3">No samples yet</div>;
   }
+
+  const width = 200;
   const max = Math.max(...data);
   const min = Math.min(...data);
-  const dx = width / Math.max(1, data.length - 1);
   const range = max - min || 1;
-  const points = data.map((v, i) => {
-    const x = i * dx;
-    const y = height - ((v - min) / range) * height;
-    return `${x},${y}`;
-  }).join(" ");
+  const dx = width / Math.max(1, data.length - 1);
+  const y = (v) => height - 4 - ((v - min) / range) * (height - 8);
+  const points = data.map((v, i) => `${(i * dx).toFixed(2)},${y(v).toFixed(2)}`).join(" ");
+  const area = `0,${height} ${points} ${width},${height}`;
 
   return (
-    <svg width={width} height={height} className="w-full h-12">
-      <polyline fill="none" stroke={color} strokeWidth={strokeWidth} points={points} />
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio="none"
+      className="h-12 w-full"
+      aria-hidden="true"
+    >
+      <polygon points={area} fill={color} fillOpacity="0.08" />
+      <polyline
+        points={points}
+        fill="none"
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+      />
     </svg>
   );
 }

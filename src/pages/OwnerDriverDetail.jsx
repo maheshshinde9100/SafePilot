@@ -1,16 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import ProtectedRoute from "../components/ProtectedRoute";
 import { useAuth } from "../context/AuthContext";
-import {
-  listDriverProfiles,
-  listAssignments,
-  listCars,
-  listDriverRecords,
-} from "../lib/dataService";
+import { listDriverProfiles, listAssignments, listCars, listDriverRecords } from "../lib/dataService";
 
 export default function OwnerDriverDetail() {
-  const { user, role } = useAuth();
+  const { user } = useAuth();
   const ownerId = user?.$id;
   const { driverId } = useParams();
 
@@ -22,7 +18,10 @@ export default function OwnerDriverDetail() {
   const [error, setError] = useState(null);
 
   const currentAssignment = useMemo(() => assignments.find((a) => a.active), [assignments]);
-  const currentCar = useMemo(() => (currentAssignment ? cars.find((c) => c.$id === currentAssignment.carId) : null), [currentAssignment, cars]);
+  const currentCar = useMemo(
+    () => (currentAssignment ? cars.find((c) => c.$id === currentAssignment.carId) : null),
+    [currentAssignment, cars]
+  );
 
   useEffect(() => {
     (async () => {
@@ -48,77 +47,121 @@ export default function OwnerDriverDetail() {
   }, [ownerId, driverId]);
 
   return (
-    <ProtectedRoute allowedRoles={["owner","admin"]}>
-      <div className="min-h-screen bg-slate-950 text-slate-100">
-        <div className="max-w-6xl mx-auto px-4 py-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h1 className="text-xl text-cyan-300">Driver Details</h1>
-            <Link to="/owner-drivers" className="text-slate-400 hover:text-white">Back to Drivers</Link>
-          </div>
-          {error && <div className="text-rose-400 text-sm">{String(error)}</div>}
-          {loading ? (
-            <div className="text-slate-400">Loading...</div>
-          ) : !driver ? (
-            <div className="text-slate-500">Driver not found.</div>
-          ) : (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div className="md:col-span-2 bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                  <div className="text-slate-200 text-lg">{driver.name || driver.email}</div>
-                  <div className="text-slate-400 text-sm">Email: {driver.email || '-'}</div>
-                  <div className="text-slate-400 text-sm">Phone: {driver.phone || '-'}</div>
-                  <div className="text-slate-400 text-sm">License: {driver.licenseNo || '-'}</div>
-                  <div className="text-slate-400 text-sm">Last Medical: {driver.lastMedicalCheck || '-'}</div>
-                  <div className="text-slate-300 text-sm mt-2">{driver.backgroundNotes || ''}</div>
-                </div>
-                <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                  <div className="text-slate-300 text-sm mb-2">Current Assignment</div>
-                  {currentAssignment && currentCar ? (
-                    <div className="space-y-1">
-                      <div className="text-slate-200">{currentCar.alias || `${currentCar.make} ${currentCar.model}`}</div>
-                      <div className="text-slate-400 text-sm">Plate: {currentCar.plateNumber || '-'}</div>
-                      <div className="text-slate-400 text-sm">VIN: {currentCar.vin || '-'}</div>
-                      <div className="text-slate-400 text-sm">Since: {currentAssignment.ts || '-'}</div>
-                    </div>
-                  ) : (
-                    <div className="text-slate-500 text-sm">No active car assigned.</div>
-                  )}
-                </div>
-              </div>
+    <ProtectedRoute allowedRoles={["owner", "admin"]}>
+      <div className="page">
+        <div>
+          <Link to="/owner-drivers" className="inline-flex items-center gap-1.5 text-[12px] text-ink-3 transition-colors hover:text-ink">
+            <ArrowLeft size={13} />
+            Drivers
+          </Link>
+          <h1 className="h1 mt-2.5">{driver?.name || "Driver details"}</h1>
+          <p className="muted mt-1.5">Profile, current assignment and safety records.</p>
+        </div>
 
-              <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                <div className="text-slate-300 text-sm mb-2">All Assignments</div>
-                <div className="space-y-2">
-                  {assignments.length ? assignments.map((a) => {
+        {error && (
+          <div className="card border-rose-500/30 bg-rose-500/[0.06] px-4 py-3 text-[12px] text-rose-300">{String(error)}</div>
+        )}
+
+        {loading ? (
+          <div className="card px-5 py-10 text-center text-[13px] text-ink-3">Loading driver…</div>
+        ) : !driver ? (
+          <div className="card px-5 py-12 text-center text-[13px] text-ink-3">Driver not found.</div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="card p-5 lg:col-span-2">
+              <div className="eyebrow">Profile</div>
+              <div className="mt-4 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
+                {[
+                  ["Email", driver.email],
+                  ["Phone", driver.phone],
+                  ["License", driver.licenseNo],
+                  ["Last medical", driver.lastMedicalCheck],
+                  ["Violations", driver.violations ?? 0],
+                ].map(([k, v]) => (
+                  <div key={k}>
+                    <div className="text-[10px] uppercase tracking-[0.08em] text-ink-3">{k}</div>
+                    <div className="mt-0.5 text-[13px] text-ink-2">{v || "—"}</div>
+                  </div>
+                ))}
+              </div>
+              {driver.backgroundNotes && (
+                <p className="mt-4 border-t border-line pt-4 text-[12px] leading-relaxed text-ink-3">{driver.backgroundNotes}</p>
+              )}
+            </div>
+
+            <div className="card p-5">
+              <div className="eyebrow">Current assignment</div>
+              {currentAssignment && currentCar ? (
+                <div className="mt-4 space-y-2.5">
+                  <div className="text-[14px] font-medium text-ink">
+                    {currentCar.alias || `${currentCar.make} ${currentCar.model}`}
+                  </div>
+                  <div className="text-[12px] text-ink-3">Plate: <span className="text-ink-2">{currentCar.plateNumber || "—"}</span></div>
+                  <div className="text-[12px] text-ink-3">VIN: <span className="text-ink-2">{currentCar.vin || "—"}</span></div>
+                  <div className="text-[12px] text-ink-3">Since: <span className="text-ink-2">{currentAssignment.ts || "—"}</span></div>
+                  <span className="pill pill-ok">Active</span>
+                </div>
+              ) : (
+                <div className="mt-4 text-[13px] text-ink-3">No active vehicle assigned.</div>
+              )}
+            </div>
+
+            <div className="card overflow-hidden">
+              <div className="card-head">
+                <span className="h2">All assignments</span>
+                <span className="pill pill-info">{assignments.length}</span>
+              </div>
+              {assignments.length === 0 ? (
+                <div className="px-5 py-8 text-center text-[12px] text-ink-3">No assignments found.</div>
+              ) : (
+                <ul className="divide-y divide-white/[0.04]">
+                  {assignments.map((a) => {
                     const car = cars.find((c) => c.$id === a.carId);
                     return (
-                      <div key={a.$id} className="flex items-center justify-between bg-slate-950 border border-slate-800 rounded px-3 py-2">
-                        <div className="text-slate-300 text-sm">{car ? (car.alias || `${car.make} ${car.model}`) : a.carId}</div>
-                        <div className="text-slate-400 text-xs">{a.active ? 'Active' : `Ended ${a.endedAt || ''}`}</div>
-                      </div>
+                      <li key={a.$id} className="flex items-center justify-between px-5 py-3">
+                        <span className="truncate text-[12px] text-ink-2">
+                          {car ? car.alias || `${car.make} ${car.model}` : a.carId}
+                        </span>
+                        <span className="text-[10px] uppercase tracking-[0.08em] text-ink-3">
+                          {a.active ? "Active" : `Ended ${a.endedAt || ""}`}
+                        </span>
+                      </li>
                     );
-                  }) : <div className="text-slate-500 text-sm">No assignments found.</div>}
-                </div>
-              </div>
-
-              <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-                <div className="text-slate-300 text-sm mb-2">Driver Records</div>
-                <div className="space-y-2">
-                  {records.length ? records.map((r) => (
-                    <div key={r.$id} className={`rounded-lg p-3 border ${r.level === 'critical' ? 'border-rose-500/50 bg-rose-500/10' : r.level === 'warning' ? 'border-amber-400/50 bg-amber-400/10' : 'border-slate-700 bg-slate-800/50'}`}>
-                      <div className="text-xs text-slate-400 flex justify-between">
-                        <span>{r.ts || '-'}</span>
-                        <span className="uppercase">{r.level || r.type}</span>
-                      </div>
-                      <div className="text-slate-200">{r.title || r.type}</div>
-                      {r.description && <div className="text-slate-400 text-sm">{r.description}</div>}
-                    </div>
-                  )) : <div className="text-slate-500 text-sm">No records found.</div>}
-                </div>
-              </div>
+                  })}
+                </ul>
+              )}
             </div>
-          )}
-        </div>
+
+            <div className="card overflow-hidden lg:col-span-2">
+              <div className="card-head">
+                <span className="h2">Driver records</span>
+                <span className="pill pill-info">{records.length}</span>
+              </div>
+              {records.length === 0 ? (
+                <div className="px-5 py-8 text-center text-[12px] text-ink-3">No records found.</div>
+              ) : (
+                <ul className="divide-y divide-white/[0.04]">
+                  {records.map((r) => {
+                    const critical = r.level === "critical";
+                    const warning = r.level === "warning";
+                    return (
+                      <li key={r.$id} className="flex items-start gap-3 px-5 py-3.5">
+                        <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${critical ? "bg-rose-400" : warning ? "bg-amber-400" : "bg-sky-400"}`} />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[13px] text-ink">{r.title || r.type}</span>
+                            <span className="text-[10px] tabular-nums text-ink-3">{r.ts || "—"}</span>
+                          </div>
+                          {r.description && <div className="mt-0.5 text-[12px] text-ink-3">{r.description}</div>}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </ProtectedRoute>
   );

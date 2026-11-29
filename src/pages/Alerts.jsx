@@ -1,20 +1,54 @@
 import { useEffect, useMemo, useState } from "react";
+import { Check, Filter } from "lucide-react";
 import { useSocket } from "../context/WebSocketContext";
-import { getAlerts, getRecentAlerts, resolveAlert } from "../lib/dataService";
+import { getAlerts, resolveAlert } from "../lib/dataService";
+
+const LEVELS = {
+  critical: { pill: "pill-bad", dot: "bg-rose-400", text: "text-rose-300" },
+  warning: { pill: "pill-warn", dot: "bg-amber-400", text: "text-amber-300" },
+  info: { pill: "pill-info", dot: "bg-sky-400", text: "text-sky-300" },
+};
+
+function fmt(ts) {
+  try {
+    return new Date(ts).toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "—";
+  }
+}
 
 export default function Alerts() {
   const { alerts, setAlerts } = useSocket();
   const [filter, setFilter] = useState("all");
-  const [resolvedFilter, setResolvedFilter] = useState("active"); // active | resolved | all
+  const [resolvedFilter, setResolvedFilter] = useState("active");
 
-  const filtered = useMemo(() => alerts.filter((a) => filter === "all" ? true : a.level === filter), [alerts, filter]);
+  const filtered = useMemo(
+    () => alerts.filter((a) => (filter === "all" ? true : a.level === filter)),
+    [alerts, filter]
+  );
 
   useEffect(() => {
     (async () => {
       try {
         const resolved = resolvedFilter === "all" ? undefined : resolvedFilter === "resolved" ? true : false;
         const docs = await getAlerts({ limit: 100, resolved });
-        if (docs) setAlerts(docs.map((a) => ({ id: a.$id, ts: a.ts, level: a.level, title: a.title, description: a.description, resolved: !!a.resolved })));
+        if (docs) {
+          setAlerts(
+            docs.map((a) => ({
+              id: a.$id,
+              ts: a.ts,
+              level: a.level,
+              title: a.title,
+              description: a.description,
+              resolved: !!a.resolved,
+            }))
+          );
+        }
       } catch (e) {
         console.warn("Failed to fetch alerts", e);
       }
@@ -31,43 +65,71 @@ export default function Alerts() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <div className="max-w-5xl mx-auto px-4 py-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-xl text-cyan-300">Alerts History</h1>
-          <div className="flex items-center gap-2">
-            <select value={resolvedFilter} onChange={(e) => setResolvedFilter(e.target.value)} className="bg-slate-900 border border-slate-700 rounded px-2 py-1">
-              <option value="active">Active</option>
-              <option value="resolved">Resolved</option>
-              <option value="all">All</option>
-            </select>
-            <select value={filter} onChange={(e) => setFilter(e.target.value)} className="bg-slate-900 border border-slate-700 rounded px-2 py-1">
-              <option value="all">All Levels</option>
-              <option value="critical">Critical</option>
-              <option value="warning">Warning</option>
-              <option value="info">Info</option>
-            </select>
-          </div>
+    <div className="page">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div className="eyebrow">Signals</div>
+          <h1 className="h1 mt-1.5">Alerts</h1>
+          <p className="muted mt-1.5">Risky driving events across your rental fleet — review, filter and resolve.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Filter size={14} className="text-ink-3" />
+          <select value={resolvedFilter} onChange={(e) => setResolvedFilter(e.target.value)} className="select">
+            <option value="active">Active</option>
+            <option value="resolved">Resolved</option>
+            <option value="all">All</option>
+          </select>
+          <select value={filter} onChange={(e) => setFilter(e.target.value)} className="select">
+            <option value="all">All levels</option>
+            <option value="critical">Critical</option>
+            <option value="warning">Warning</option>
+            <option value="info">Info</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="card overflow-hidden">
+        <div className="card-head">
+          <span className="h2">Alert log</span>
+          <span className="pill pill-info">{filtered.length} records</span>
         </div>
 
-        <div className="mt-4 space-y-3">
-          {filtered.map((a) => (
-            <div key={a.id} className={`rounded-lg p-4 border ${a.level === "critical" ? "border-rose-500/50 bg-rose-500/10" : a.level === "warning" ? "border-amber-400/50 bg-amber-400/10" : "border-slate-700 bg-slate-800/50"}`}>
-              <div className="flex justify-between text-xs text-slate-400">
-                <span>{new Date(a.ts).toLocaleString()}</span>
-                <div className="flex items-center gap-3">
-                  <span className={`uppercase ${a.level === "critical" ? "text-rose-300" : a.level === "warning" ? "text-amber-300" : "text-slate-400"}`}>{a.level || "info"}</span>
-                  <button onClick={() => toggleResolve(a)} className={`px-2 py-0.5 rounded text-xs border ${a.resolved ? "bg-emerald-700/40 border-emerald-500/60" : "bg-slate-700/40 border-slate-600"}`}>
-                    {a.resolved ? "Resolved" : "Mark Resolved"}
-                  </button>
-                </div>
-              </div>
-              <div className="mt-1 text-slate-200 font-medium">{a.title || "Alert"}</div>
-              {a.description && <div className="text-slate-400 text-sm">{a.description}</div>}
-            </div>
-          ))}
-          {filtered.length === 0 && <div className="text-slate-500">No alerts found for this filter.</div>}
-        </div>
+        {filtered.length === 0 ? (
+          <div className="px-5 py-14 text-center">
+            <div className="text-[13px] text-ink-2">No alerts for this filter</div>
+            <div className="mt-1 text-[12px] text-ink-3">Try switching the level or resolution filter.</div>
+          </div>
+        ) : (
+          <ul className="divide-y divide-white/[0.04]">
+            {filtered.map((a) => {
+              const tone = LEVELS[a.level] || LEVELS.info;
+              return (
+                <li key={a.id} className="row-hover flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${tone.dot}`} />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[13px] font-medium text-ink">{a.title || "Alert"}</span>
+                        <span className={`pill ${tone.pill}`}>{a.level || "info"}</span>
+                        {a.resolved && <span className="pill pill-ok">Resolved</span>}
+                      </div>
+                      {a.description && (
+                        <div className="mt-1 text-[12px] leading-relaxed text-ink-3">{a.description}</div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3 pl-5 sm:pl-0">
+                    <span className="text-[11px] tabular-nums text-ink-3">{fmt(a.ts)}</span>
+                    <button onClick={() => toggleResolve(a)} className={`btn btn-sm ${a.resolved ? "" : "btn-primary"}`}>
+                      <Check size={12} />
+                      {a.resolved ? "Reopen" : "Resolve"}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
     </div>
   );
